@@ -1,0 +1,155 @@
+QUiero agregar a mi pagina la posibilidad de que me muestre la ip externa que estoy utilizando. para ello voy a utilizar una api de myip. podrías agregarla al archivo cuando es leido?
+
+
+archivo:
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descargador Alpha Vantage</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 20px;
+            background-color: #f0f2f5;
+        }
+
+        .configuracion {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            width: 300px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            padding: 12px 25px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #1976D2;
+        }
+
+        #mensaje {
+            margin-top: 15px;
+            color: #666;
+        }
+
+        .cargando { color: #2196F3; }
+        .error { color: #f44336; }
+        .exito { color: #4CAF50; }
+    </style>
+</head>
+<body>
+    <div class="configuracion">
+        <h2>Configuración de Descarga</h2>
+        
+        <label for="apiFunction">Función API:</label>
+        <select id="apiFunction">
+            <option value="NEWS_SENTIMENT">Noticias y Sentimiento</option>
+            <option value="TIME_SERIES_INTRADAY">Datos Intradía</option>
+            <option value="GLOBAL_QUOTE">Cotización Global</option>
+            <option value="OVERVIEW">Resumen de Empresa</option>
+        </select>
+
+        <label for="tickers">Tickers (separar por comas):</label>
+        <input type="text" id="tickers" value="GM">
+
+        <label for="apikey">API Key:</label>
+        <select id="apikey">
+            <option value="B60RAU4ZZ1BB9KSK">B60RAU4ZZ1BB9KSK</option>
+            <option value="PSBONFW9AVM6RA4E">PSBONFW9AVM6RA4E</option>
+            <option value="IPKLWPBCR587EYI8">IPKLWPBCR587EYI8</option>
+            <option value="9ZCL7T39XFEAE0A2">9ZCL7T39XFEAE0A2</option>
+            <option value="XX1E27MRXJQXRQLI">XX1E27MRXJQXRQLI</option>
+        </select>
+
+
+        <button onclick="descargarDatos()">Descargar Datos</button>
+    </div>
+
+    <div id="mensaje"></div>
+
+    <script>
+        async function descargarDatos() {
+            const mensaje = document.getElementById('mensaje');
+            try {
+                // Obtener valores de la interfaz
+                const apiFunction = document.getElementById('apiFunction').value;
+                const tickers = document.getElementById('tickers').value;
+                const apikey = document.getElementById('apikey').value;
+
+                // Validaciones básicas
+                if(!tickers || !apikey) {
+                    throw new Error('Todos los campos son requeridos');
+                }
+
+                mensaje.innerHTML = '<div class="cargando">Preparando descarga...</div>';
+
+                // Construir URL según función seleccionada
+                let url = `https://www.alphavantage.co/query?function=${encodeURIComponent(apiFunction)}`;
+                
+                // Parámetros adicionales según función
+                switch(apiFunction) {
+                    case 'TIME_SERIES_INTRADAY':
+                        url += `&symbol=${encodeURIComponent(tickers)}&interval=5min`;
+                        break;
+                    case 'GLOBAL_QUOTE':
+                        url += `&symbol=${encodeURIComponent(tickers)}`;
+                        break;
+                    default:
+                        url += `&tickers=${encodeURIComponent(tickers)}`;
+                }
+                
+                url += `&apikey=${encodeURIComponent(apikey)}`;
+
+                // Realizar solicitud
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+                
+                // Procesar respuesta
+                const datos = await response.text();
+                
+                // Crear y descargar archivo
+                const blob = new Blob([datos], { type: 'text/plain' });
+                const urlDescarga = URL.createObjectURL(blob);
+                const enlace = document.createElement('a');
+                enlace.href = urlDescarga;
+                enlace.download = `alpha_vantage_${tickers}_${apiFunction}_${new Date().toISOString().slice(0,10)}.txt`;
+                
+                document.body.appendChild(enlace);
+                enlace.click();
+                
+                // Limpiar
+                URL.revokeObjectURL(urlDescarga);
+                document.body.removeChild(enlace);
+                mensaje.innerHTML = '<div class="exito">Descarga completada ✔️</div>';
+
+            } catch (error) {
+                mensaje.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                console.error('Error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

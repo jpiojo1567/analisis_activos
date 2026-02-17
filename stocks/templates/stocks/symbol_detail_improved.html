@@ -1,0 +1,560 @@
+{% extends 'stocks/base.html' %}
+{% load static math_filters %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Encabezado con Alerta de Sentiment -->
+    <div class="row mb-4">
+        <div class="col text-center">
+            <h1 class="display-4">{{ symbol }}</h1>
+            <p class="lead">Análisis Integral con IA Multi-Fuente</p>
+            
+            <!-- NUEVO: Badge de consenso mejorado -->
+            <div class="mt-3">
+                <span class="badge sentiment-consensus-badge 
+                    {% if consensus.score > 0.5 %}bg-gradient-success
+                    {% elif consensus.score > 0.2 %}bg-success
+                    {% elif consensus.score > -0.2 %}bg-secondary
+                    {% elif consensus.score > -0.5 %}bg-warning
+                    {% else %}bg-danger
+                    {% endif %}" 
+                    style="font-size: 1.5rem; padding: 0.8rem 2rem;">
+                    
+                    {% if consensus.score > 0.5 %}🚀 STRONGLY BULLISH
+                    {% elif consensus.score > 0.2 %}📈 BULLISH
+                    {% elif consensus.score > -0.2 %}➡️ NEUTRAL
+                    {% elif consensus.score > -0.5 %}📉 BEARISH
+                    {% else %}🔴 STRONGLY BEARISH
+                    {% endif %}
+                    
+                    <small class="d-block mt-2" style="font-size: 0.6em; opacity: 0.9;">
+                        Score: {{ consensus.score|floatformat:3 }} | 
+                        {{ consensus.news_count }} noticias de calidad | 
+                        Confianza: {{ consensus.avg_confidence|mul:100|floatformat:0 }}%
+                    </small>
+                </span>
+                
+                <!-- NUEVO: Indicador de cambio reciente -->
+                {% if sentiment_shift.is_significant %}
+                <div class="alert alert-{{ sentiment_shift.direction|yesno:'success,danger' }} mt-3 shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>CAMBIO SIGNIFICATIVO DETECTADO:</strong> 
+                    Sentiment {{ sentiment_shift.direction }} de {{ sentiment_shift.shift|floatformat:3 }} 
+                    en las últimas {{ sentiment_shift.hours }} horas
+                    ({{ sentiment_shift.recent_count }} noticias recientes)
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TradingView Widget INFO -->
+    <div class="tradingview-widget-container mb-4">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js" async>
+        {
+            "symbol": "{{ infoSimbolo }}",
+            "width": 450,
+            "locale": "en",
+            "colorTheme": "dark",
+            "isTransparent": false
+        }
+        </script>
+    </div>
+
+    <!-- NUEVA SECCIÓN: Análisis de Sentiment Consolidado -->
+    <div class="row mb-4">
+        <!-- Métricas Clave de IA -->
+        <div class="col-md-4">
+            <div class="card shadow border-primary h-100">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-cpu-fill"></i> Análisis Multi-Fuente
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                        <span>Score Consenso:</span>
+                        <strong class="{% if consensus.score > 0 %}text-success{% elif consensus.score < 0 %}text-danger{% else %}text-secondary{% endif %}">
+                            {{ consensus.score|floatformat:3 }}
+                        </strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                        <span>Confianza Promedio:</span>
+                        <strong>{{ consensus.avg_confidence|mul:100|floatformat:1 }}%</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                        <span>Relevancia Promedio:</span>
+                        <strong>{{ consensus.avg_relevance|mul:100|floatformat:1 }}%</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 pb-2">
+                        <span>Noticias Analizadas:</span>
+                        <strong>{{ consensus.news_count }}</strong>
+                    </div>
+                    
+                    <!-- NUEVO: Acuerdo entre fuentes -->
+                    <div class="mt-3 pt-3 border-top">
+                        <small class="text-muted d-block mb-2">Acuerdo AV ↔ FinBERT:</small>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" 
+                                 style="width: {{ source_agreement.rate }}%">
+                                {{ source_agreement.rate|floatformat:0 }}%
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ source_agreement.agreements }} de {{ source_agreement.total }} coinciden
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Distribución de Sentiment -->
+        <div class="col-md-4">
+            <div class="card shadow border-success h-100">
+                <div class="card-header bg-success text-white">
+                    <i class="bi bi-pie-chart-fill"></i> Distribución de Sentiment
+                </div>
+                <div class="card-body">
+                    <!-- Bullish -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-success">
+                                <i class="bi bi-arrow-up-circle-fill"></i> Bullish
+                            </span>
+                            <strong>{{ sentiment_distribution.bullish_count }}</strong>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-success" 
+                                 style="width: {{ sentiment_distribution.bullish_pct }}%">
+                                {{ sentiment_distribution.bullish_pct|floatformat:0 }}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Neutral -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-secondary">
+                                <i class="bi bi-dash-circle-fill"></i> Neutral
+                            </span>
+                            <strong>{{ sentiment_distribution.neutral_count }}</strong>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-secondary" 
+                                 style="width: {{ sentiment_distribution.neutral_pct }}%">
+                                {{ sentiment_distribution.neutral_pct|floatformat:0 }}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Bearish -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-danger">
+                                <i class="bi bi-arrow-down-circle-fill"></i> Bearish
+                            </span>
+                            <strong>{{ sentiment_distribution.bearish_count }}</strong>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-danger" 
+                                 style="width: {{ sentiment_distribution.bearish_pct }}%">
+                                {{ sentiment_distribution.bearish_pct|floatformat:0 }}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NUEVO: Señales de Trading -->
+        <div class="col-md-4">
+            <div class="card shadow border-warning h-100">
+                <div class="card-header bg-warning text-dark">
+                    <i class="bi bi-lightning-fill"></i> Señales de Trading
+                </div>
+                <div class="card-body">
+                    <!-- Señal Principal -->
+                    <div class="text-center mb-3 p-3 rounded" 
+                         style="background: {% if trading_signal.action == 'BUY' %}rgba(0,255,136,0.1){% elif trading_signal.action == 'SELL' %}rgba(255,68,68,0.1){% else %}rgba(255,255,255,0.05){% endif %};">
+                        <h3 class="mb-2">
+                            {% if trading_signal.action == 'BUY' %}
+                                <i class="bi bi-arrow-up-circle-fill text-success"></i>
+                            {% elif trading_signal.action == 'SELL' %}
+                                <i class="bi bi-arrow-down-circle-fill text-danger"></i>
+                            {% else %}
+                                <i class="bi bi-dash-circle-fill text-secondary"></i>
+                            {% endif %}
+                            {{ trading_signal.action }}
+                        </h3>
+                        <small class="text-muted">{{ trading_signal.reason }}</small>
+                    </div>
+                    
+                    <!-- Factores de Confianza -->
+                    <div class="mb-2">
+                        <small class="text-muted">Factores de Confianza:</small>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>
+                            <i class="bi bi-{{ trading_signal.high_quality_news|yesno:'check-circle-fill text-success,x-circle-fill text-danger' }}"></i>
+                            Noticias de Calidad
+                        </span>
+                        <span>{{ trading_signal.high_quality_count }}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>
+                            <i class="bi bi-{{ trading_signal.high_relevance|yesno:'check-circle-fill text-success,x-circle-fill text-danger' }}"></i>
+                            Alta Relevancia
+                        </span>
+                        <span>{{ trading_signal.high_relevance_count }}</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>
+                            <i class="bi bi-{{ trading_signal.sources_agree|yesno:'check-circle-fill text-success,x-circle-fill text-danger' }}"></i>
+                            Fuentes Coinciden
+                        </span>
+                        <span>{{ source_agreement.rate|floatformat:0 }}%</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <span>
+                            <i class="bi bi-{{ trading_signal.recent_shift|yesno:'check-circle-fill text-warning,dash-circle-fill text-secondary' }}"></i>
+                            Cambio Reciente
+                        </span>
+                        <span>{{ trading_signal.recent_shift|yesno:'SÍ,NO' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TradingView Chart -->
+    <div class="row mb-4">
+        <div class="col-md-12" style="height: 600px;">
+            <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%">
+                <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+                {
+                    "autosize": true,
+                    "symbol": "{{ infoSimbolo }}",
+                    "interval": "D",
+                    "timezone": "Etc/UTC",
+                    "theme": "dark",
+                    "style": "1",
+                    "locale": "es",
+                    "allow_symbol_change": false,
+                    "calendar": false,
+                    "studies": ["STD;EMA", "STD;RSI"],
+                    "support_host": "https://www.tradingview.com"
+                }
+                </script>
+            </div>
+        </div>
+    </div>
+
+    <!-- Análisis de Precio (tu sección original) -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow border-primary h-100">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-cash"></i> Análisis de Precio
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span>Precio Actual (USD):</span>
+                        <span>{{ analyst_data.current_price|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Precio Objetivo (USD):</span>
+                        <span>{{ analyst_data.analyst_target_price|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Potencial (%):</span>
+                        <span class="{% if variacion_a_target > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ variacion_a_target|floatformat:2 }}%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow border-secondary h-100">
+                <div class="card-header bg-secondary text-white">
+                    <i class="bi bi-bar-chart-fill"></i> Estimaciones Yahoo
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span>Promedio de Recomendaciones:</span>
+                        <span>{{ analyst_data.recommendationMean|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Cantidad de Estimaciones:</span>
+                        <span>{{ analyst_data.numberOfAnalystOpinions|floatformat:0 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Rating Promedio:</span>
+                        <span class="badge bg-info text-dark">{{ analyst_data.averageAnalystRating }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Recomendación:</span>
+                        <span>{{ analyst_data.recommendationKey }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA DE NOTICIAS MEJORADA -->
+    <div class="card shadow border-dark h-100 mb-4">
+        <div class="card-header bg-dark text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <i class="bi bi-newspaper me-2"></i>Noticias Analizadas ({{ news_items|length }})
+                </h6>
+                
+                <!-- NUEVO: Filtros rápidos -->
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-light filter-btn" data-filter="all">
+                        Todas
+                    </button>
+                    <button type="button" class="btn btn-outline-success filter-btn" data-filter="bullish">
+                        Bullish
+                    </button>
+                    <button type="button" class="btn btn-outline-danger filter-btn" data-filter="bearish">
+                        Bearish
+                    </button>
+                    <button type="button" class="btn btn-outline-warning filter-btn" data-filter="high-quality">
+                        Alta Calidad
+                    </button>
+                </div>
+            </div>
+            
+            <!-- NUEVO: Leyenda de scores -->
+            <div class="mt-2">
+                <small class="text-muted d-block" style="font-size: 0.7rem;">
+                    <strong>Confianza:</strong> >70% = Alta | 50-70% = Media | <50% = Baja &nbsp;&nbsp;|&nbsp;&nbsp;
+                    <strong>Relevancia:</strong> >70% = Muy relevante | 40-70% = Relevante | <40% = Poco relevante
+                </small>
+            </div>
+        </div>
+
+        <div class="table-responsive" style="max-height: 800px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0" id="newsTable">
+                <thead class="table-dark sticky-top">
+                    <tr style="font-size: 0.85rem;">
+                        <th class="ps-4" style="width: 45%">Noticia</th>
+                        <th class="text-center" style="width: 15%">Análisis Final</th>
+                        <th class="text-center" style="width: 12%">Alpha Vantage</th>
+                        <th class="text-center" style="width: 12%">FinBERT Local</th>
+                        <th class="text-center" style="width: 8%">Confianza</th>
+                        <th class="text-center" style="width: 8%">Relevancia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for noticia in news_items %}
+                    {% with 
+                        confidence=noticia.confidence_score|mul:100|floatformat:0|add:"0"
+                        relevance=noticia.av_relevance_score|mul:100|floatformat:0|add:"0"
+                        is_high_quality=noticia.confidence_score|floatformat:2|add:"0.0"|floatformat:2
+                        is_high_relevance=noticia.av_relevance_score|floatformat:2|add:"0.0"|floatformat:2
+                    %}
+                    <tr class="news-row border-bottom
+                        {% if is_high_quality >= '0.70' and is_high_relevance >= '0.70' %}border-start border-4 border-warning{% endif %}
+                        {% if 'bullish' in noticia.sentiment_label|lower %}sentiment-bullish{% endif %}
+                        {% if 'bearish' in noticia.sentiment_label|lower %}sentiment-bearish{% endif %}
+                        {% if is_high_quality >= '0.70' and is_high_relevance >= '0.70' %}high-quality{% endif %}"
+                        data-confidence="{{ confidence }}"
+                        data-relevance="{{ relevance }}">
+                        
+                        <!-- Noticia -->
+                        <td class="ps-4 py-3">
+                            <div class="d-flex flex-column">
+                                <a href="{{ noticia.url }}" target="_blank" 
+                                   class="text-decoration-none text-light fw-medium mb-1 hover-link"
+                                   title="{{ noticia.summary|truncatewords:30 }}">
+                                    {{ noticia.news_title }}
+                                </a>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <span class="badge badge-sm bg-info" style="font-size: 0.65rem;">
+                                        {{ noticia.source|upper }}
+                                    </span>
+                                    <span class="text-muted" style="font-size: 0.7rem;">
+                                        {{ noticia.time_published|date:"d/m/y H:i" }}
+                                    </span>
+                                    <!-- NUEVO: Indicador de texto analizado -->
+                                    <span class="badge badge-sm bg-secondary" style="font-size: 0.6rem;">
+                                        {% if noticia.analyzed_text_type == 'summary' %}📄 Resumen{% else %}📰 Título{% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Análisis Final -->
+                        <td class="text-center">
+                            {% with label=noticia.sentiment_label|lower %}
+                            <div class="d-flex flex-column align-items-center">
+                                <span class="badge mb-1
+                                    {% if 'bullish' in label or 'positive' in label %}bg-success
+                                    {% elif 'bearish' in label or 'negative' in label %}bg-danger
+                                    {% else %}bg-secondary{% endif %}"
+                                    style="min-width: 90px; padding: 0.5em;">
+                                    {{ noticia.sentiment_label|upper }}
+                                </span>
+                                <small class="text-muted" style="font-size: 0.7rem;">
+                                    <i class="bi bi-cpu"></i> {{ noticia.analysis_source }}
+                                </small>
+                            </div>
+                            {% endwith %}
+                        </td>
+
+                        <!-- Alpha Vantage -->
+                        <td class="text-center">
+                            {% if noticia.av_sentiment_label %}
+                            <div class="sentiment-mini-badge">
+                                <span class="badge badge-sm 
+                                    {% if 'bullish' in noticia.av_sentiment_label|lower %}bg-success
+                                    {% elif 'bearish' in noticia.av_sentiment_label|lower %}bg-danger
+                                    {% else %}bg-secondary{% endif %}"
+                                    style="font-size: 0.7rem;">
+                                    {{ noticia.av_sentiment_label|truncatewords:1|upper }}
+                                </span>
+                                <small class="d-block text-muted" style="font-size: 0.65rem;">
+                                    {{ noticia.av_sentiment_score|mul:100|floatformat:0 }}%
+                                </small>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- FinBERT Local -->
+                        <td class="text-center">
+                            <div class="sentiment-mini-badge">
+                                <span class="badge badge-sm
+                                    {% if 'positive' in noticia.local_sentiment_label|lower %}bg-success
+                                    {% elif 'negative' in noticia.local_sentiment_label|lower %}bg-danger
+                                    {% else %}bg-secondary{% endif %}"
+                                    style="font-size: 0.7rem;">
+                                    {{ noticia.local_sentiment_label|upper }}
+                                </span>
+                                <small class="d-block text-muted" style="font-size: 0.65rem;">
+                                    {{ noticia.local_sentiment_score|mul:100|floatformat:0 }}%
+                                </small>
+                            </div>
+                        </td>
+
+                        <!-- Confianza -->
+                        <td class="text-center">
+                            <div class="confidence-indicator">
+                                <span class="badge 
+                                    {% if confidence >= 70 %}bg-success
+                                    {% elif confidence >= 50 %}bg-warning text-dark
+                                    {% else %}bg-danger{% endif %}"
+                                    style="min-width: 60px;">
+                                    {{ confidence }}%
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- Relevancia -->
+                        <td class="text-center p-0" 
+                            style="background: linear-gradient(90deg, 
+                                rgba(13, 202, 240, 0) 0%, 
+                                rgba(13, 202, 240, {{ noticia.av_relevance_score|floatformat:2 }}) 100%);">
+                            <span class="fw-bold" 
+                                style="font-size: 0.9rem; 
+                                    color: {% if relevance >= 50 %}#000{% else %}#0dcaf0{% endif %};">
+                                {{ relevance }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tus secciones originales (recomendaciones por período, etc) -->
+    <!-- ... resto del template original ... -->
+
+</div>
+
+<style>
+/* Estilos mejorados */
+.sentiment-consensus-badge {
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+}
+
+.hover-link:hover {
+    color: #0dcaf0 !important;
+    text-decoration: underline !important;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Indicador de alta calidad */
+tr.border-warning {
+    box-shadow: inset 4px 0 0 #ffc107;
+}
+
+.confidence-indicator .badge {
+    font-weight: 600;
+}
+
+.sentiment-mini-badge {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Filtros activos */
+.filter-btn.active {
+    background-color: rgba(255,255,255,0.2);
+}
+</style>
+
+<script>
+// Filtros de tabla
+document.addEventListener('DOMContentLoaded', function() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const newsRows = document.querySelectorAll('.news-row');
+    
+    filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Remover active de todos
+            filterButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            const filter = this.dataset.filter;
+            
+            newsRows.forEach(row => {
+                let show = true;
+                
+                if (filter === 'bullish') {
+                    show = row.classList.contains('sentiment-bullish');
+                } else if (filter === 'bearish') {
+                    show = row.classList.contains('sentiment-bearish');
+                } else if (filter === 'high-quality') {
+                    show = row.classList.contains('high-quality');
+                }
+                
+                row.style.display = show ? '' : 'none';
+            });
+        });
+    });
+    
+    // Activar "Todas" por defecto
+    document.querySelector('[data-filter="all"]').classList.add('active');
+});
+</script>
+
+{% endblock %}

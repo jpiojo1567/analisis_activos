@@ -1,0 +1,48 @@
+{% extends 'stocks/base.html' %}
+
+{% block content %}
+    <h1>Gráfico de Recomendaciones</h1>
+    <p>Este gráfico muestra la cantidad de recomendaciones por período.</p>
+
+    <div style="width: 80%; margin: auto;">
+        <canvas id="stackedBarChart"></canvas>
+    </div>
+
+    <script>
+        // Obtener los datos del backend
+        const chartData = {{ chart_data | safe }};
+
+        // Configurar el gráfico
+        const ctx = document.getElementById('stackedBarChart').getContext('2d');
+        const stackedBarChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: chartData.labels,
+                datasets: chartData.datasets
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Recomendaciones por Período'
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                    },
+                    y: {
+                        stacked: true,
+                    }
+                }
+            }
+        });
+    </script>
+{% endblock %}
+
+
+

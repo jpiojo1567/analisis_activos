@@ -1,0 +1,490 @@
+{% extends 'stocks/base.html' %}
+{% load static math_filters %}
+
+{% block content %}
+<!-- Encabezado con el Nombre del Activo -->
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col text-center">
+            <h1 class="display-4">{{ symbol }}</h1>
+            <p class="lead text-muted">Análisis detallado del activo</p>
+        </div>
+    </div>
+    <!-- Sección: Yahoo Finance -->
+    <div class="row mb-5">
+        <div class="col">
+            <h2 class="mb-3"><i class="bi bi-building"></i> Yahoo Finance</h2>
+            <!--style="font-size: 1.62rem;"-->
+
+            <div class="row mb-4">
+                <div class="d-flex">
+                    <span style="font-size: smaller;">
+                        1.0: Strong Buy (Compra fuerte).
+                        2.0: Buy (Compra).
+                        3.0: Hold (Mantener).
+                        4.0: Sell (Vender).
+                        5.0: Strong Sell (Venta fuerte).
+                    </span>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Precio Actual -->
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow border-primary h-100">
+
+                        <div class="card-header bg-primary text-white">
+                            <i class="bi bi-currency-dollar"></i> Análisis de Precio
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="row align-items-center">
+
+                                <!-- Flecha Indicadora -->
+                                <div class="col-md-1 mb-1 d-flex justify-content-center align-items-center">
+                                    {% if analyst_data.current_price > analyst_data.previous_close %}
+                                    <i class="bi bi-arrow-up display-4 text-success"></i>
+                                    {% elif analyst_data.current_price < analyst_data.previous_close %} <i
+                                        class="bi bi-arrow-down display-4 text-danger"></i>
+                                        {% else %}
+                                        <i class="bi bi-arrow-right display-4 text-primary"></i>
+                                        {% endif %}
+                                </div>
+
+                                <!-- Precio Actual -->
+                                <div class="col-md-5 mb-1">
+                                    <div
+                                        class="display-5 {% if analyst_data.current_price >= analyst_data.previous_close %}text-success{% else %}text-danger{% endif %}">
+                                        {{ analyst_data.current_price|floatformat:2 }}
+                                    </div>
+                                    <small class="text-muted">P.Actual (USD)</small>
+                                </div>
+
+                                <!-- Flecha Indicadora -->
+                                <div class="col-md-1 mb-1 d-flex justify-content-center align-items-center">
+                                    <i class="bi bi-arrow-right display-6 text-primary"></i>
+                                </div>
+
+                                <!-- Precio Objetivo -->
+                                <div class="col-md-5 mb-1">
+                                    <div
+                                        class="display-5 {% if analyst_data.target_price <= analyst_data.current_price %}text-success{% else %}text-danger{% endif %}">
+                                        {{ analyst_data.analyst_target_price|floatformat:2 }}
+                                    </div>
+                                    <small class="text-muted">P.Obj. (USD)</small>
+                                </div>
+                            </div>
+                            <!-- Porcentaje de Aumento Necesario -->
+                            <div class="row align-items-center">
+                                <!-- Precio Actual -->
+                                <div class="col-md-12 mb-1">
+
+                                    <div
+                                        class="display-4 {% if variacion_a_target >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ variacion_a_target|floatformat:2 }}%
+                                    </div>
+                                    <small class="text-muted">Aumento Necesario (%)</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- Sentimiento Ponderado -->
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow border-info h-100">
+                        <div class="card-header bg-info text-white">
+                            <i class="bi bi-speedometer2"></i> Estimaciones
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="row align-items-center">
+                                <!-- Precio Objetivo -->
+                                <div class="col-md-6 mb-1">
+                                    <div
+                                        class="display-5 {% if analyst_data.recommendationMean < 2.5 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ analyst_data.recommendationMean|floatformat:2 }}
+                                    </div>
+                                    <small class="text-muted">AVG (Estimaciones)</small>
+                                </div>
+
+                                <!-- Flecha Indicadora -->
+                                <div class="col-md-1 mb-1 d-flex justify-content-center align-items-center">
+                                    <span style="border-left: 2px solid #999; margin: 0 10px; height: 40px;"></span>
+                                </div>
+
+                                <!-- Precio Objetivo -->
+                                <div class="col-md-5 mb-1">
+                                    <div
+                                        class="display-5 {% if analyst_data.recommendationMean < 2.5 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ analyst_data.numberOfAnalystOpinions|floatformat:0 }}
+                                    </div>
+                                    <small class="text-muted">Cant.Estimaciones</small>
+                                </div>
+
+                                <div class="row align-items-center">
+                                    <!-- Precio Actual -->
+                                    {% with prom_sentiment=analyst_data.recommendationMean|calc_prom_sentiment %}
+                                    <div class="col-md-12 mb-1">
+                                        <div
+                                            class="display-3 {% if analyst_data.recommendationMean < 2.5 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ analyst_data.recommendationKey }}
+                                            <!-- Agregar la palabra "fuerte" o "débil" -->
+                                            {% if analyst_data.recommendationMedian < calc_prom_sentiment %} <span
+                                                class="fw-bold" style="font-size: 1.2rem;">(Fuerte)</span>
+                                                {% else %}
+                                                <span class="fw-bold" style="font-size: 1.2rem;"> (Débil)</span>
+                                                {% endif %}
+                                        </div>
+                                        <small class="text-muted">Recomendación</small>
+                                    </div>
+                                    {% endwith %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+
+
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow border-primary h-100">
+                        <div class="card-header bg-primary text-white">
+                            <i class="bi bi-bar-chart-fill"></i> Recomendaciones por Período
+                        </div>
+
+                        <div class="card-body">
+                            <!-- Contenedor principal del gráfico -->
+                            <div class="chart-container" style="display: flex; gap: 20px; overflow-x: hidden;">
+                                {% for period in data_periodos %}
+                                <div style="display: flex; align-items: center; gap: 15px;">
+                                    <!-- Barra -->
+                                    {% with font_size="0.65rem" %}
+                                    <div class="bar"
+                                        style="display: flex; flex-direction: column-reverse; width: 30px; height: 200px; border: 1px solid #ccc; border-radius: 4px; position: relative;">
+                                        <!-- Segmento Strong Buy -->
+                                        <div class="segment strong-buy"
+                                            style="height: {{ period.strongBuy_pct }}%; background-color: rgba(0, 128, 0, 0.6); display: flex; justify-content: center; align-items: center;">
+                                            <span style="font-size: {{ font_size }}; color: white;">
+                                                {{ period.strongBuy }} </span>
+                                        </div>
+                                        <!-- Segmento Buy -->
+                                        <div class="segment buy"
+                                            style="height: {{ period.buy_pct }}%; background-color: rgba(144, 238, 144, 0.6); display: flex; justify-content: center; align-items: center;">
+                                            <span style="font-size: {{ font_size }}; color: black;">
+                                                {{ period.buy }}</span>
+                                        </div>
+                                        <!-- Segmento Hold -->
+                                        <div class="segment hold"
+                                            style="height: {{ period.hold_pct }}%; background-color: rgba(255, 255, 0, 0.6); display: flex; justify-content: center; align-items: center;">
+                                            <span style="font-size: {{ font_size }}; color: black;">
+                                                {{ period.hold }}</span>
+                                        </div>
+                                        <!-- Segmento Sell -->
+                                        <div class="segment sell"
+                                            style="height: {{ period.sell_pct }}%; background-color: rgba(255, 99, 71, 0.6); display: flex; justify-content: center; align-items: center;">
+                                            <span style="font-size: {{ font_size }}; color: white;">
+                                                {{ period.sell }}</span>
+                                        </div>
+                                        <!-- Segmento Strong Sell -->
+                                        <div class="segment strong-sell"
+                                            style="height: {{ period.strongSell_pct }}%; background-color: rgba(255, 0, 0, 0.6); display: flex; justify-content: center; align-items: center;">
+                                            <span style="font-size: {{ font_size }}; color: white;">
+                                                {{ period.strongSell }}</span>
+                                        </div>
+                                    </div>
+                                    {% endwith %}
+                                    <!-- Etiquetas al lado -->
+                                    <div
+                                        style="display: flex; flex-direction: column; justify-content: space-between; height: 200px;">
+                                        <div style="display: flex; flex-direction: column;">
+                                            <span>{{ period.period }}</span>
+                                            <span>Sell</span>
+                                        </div>
+                                        <span>Buy</span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+
+            </div>
+        </div>
+
+        <!-- Sección: Alpha Vantage -->
+        <div class="row mb-5">
+            <div class="col">
+                <h2 class="mb-3"><i class="bi bi-graph-up"></i> Alpha Vantage</h2>
+                <div class="row mb-4">
+                    <div style="display: flex; flex-direction: column;">
+                        <!-- Primer Span -->
+                        <span style="font-size: smaller; ">
+                            sentiment_score_definition: x <= -0.35: Bearish // -0.35 < x <=-0.15: Somewhat-Bearish //
+                                -0.15 < x < 0.15: Neutral // 0.15 <=x < 0.35: Somewhat_Bullish // x>= 0.35: Bullish
+                        </span>
+                        <!-- Segundo Span -->
+                        <span style="font-size: smaller;">
+                            relevance_score_definition: 0 < x <=1, with a higher score indicating higher relevance.
+                                </span>
+                    </div>
+                </div>
+                <div class="row">
+                    <!-- Calidad de Datos -->
+                    <div class="col-md-3 mb-4">
+                        <div class="card shadow border-success h-100">
+                            <div class="card-header bg-success text-white">
+                                <i class="bi bi-check-circle"></i> Calidad de Datos
+                            </div>
+                            <div class="card-body">
+                                <div class="progress mb-1" style="height: 25px;">
+                                    <div class="progress-bar bg-success"
+                                        style="width: {{ metrics.bullish_relevance|porcentaje:metrics.total_relevance }}%; min-width: 2px;"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="{{ metrics.bullish_relevance|floatformat:2 }} Bullish">
+                                    </div>
+                                    <div class="progress-bar bg-warning"
+                                        style="width: {{ metrics.neutral_relevance|porcentaje:metrics.total_relevance }}%; min-width: 2px;"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="{{ metrics.neutral_relevance|floatformat:2 }} Neutral">
+                                    </div>
+                                    <div class="progress-bar bg-danger"
+                                        style="width: {{ metrics.bearish_relevance|porcentaje:metrics.total_relevance }}%; min-width: 2px;"
+                                        data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="{{ metrics.bearish_relevance|floatformat:2 }} Bearish">
+                                    </div>
+                                </div>
+                                <!-- Texto debajo de las barras -->
+                                <div class="mt-2" style="display: flex; flex-direction: column;">
+                                    <span class="text-success">{{ metrics.bullish_relevance|floatformat:2 }} Bullish (
+                                        {{ metrics.bullish_relevance|porcentaje:metrics.total_relevance|floatformat:2 }}%)</span>
+                                    <span class="text-warning">{{ metrics.neutral_relevance|floatformat:2 }} Neutral (
+                                        {{ metrics.neutral_relevance|porcentaje:metrics.total_relevance|floatformat:2 }}%)</span>
+                                    <span class="text-danger ">{{ metrics.bearish_relevance|floatformat:2 }} Bearish (
+                                        {{ metrics.bearish_relevance|porcentaje:metrics.total_relevance|floatformat:2 }}%)</span>
+                                </div>
+                            </div>
+
+
+                        </div>
+                    </div>
+
+                    <!-- Análisis Técnico -->
+                    <div class="col-md-4 mb-4">
+                        <div class="card shadow border-secondary h-100">
+                            <div class="card-header bg-danger text-white">
+                                <i class="bi bi-people-fill"></i> Recomendaciones de Analistas
+                            </div>
+
+                            <div class="card-body text-center">
+                                <div class="row">
+                                    <div class="col-md-6 mb-1">
+                                        <div
+                                            class="display-4 {% if metrics.technical_score >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                            <!--{{ metrics.technical_score|floatformat:2 }}-->
+                                            {{ metrics.bullish_weight|floatformat:2 }}
+                                        </div>
+                                        <small class="text-muted">Bullish Weight</small>
+                                    </div>
+                                    <!-- Flecha Indicadora -->
+                                    <div class="col-md-1 mb-1 d-flex justify-content-center align-items-center">
+                                        <span style="border-left: 2px solid #999; margin: 0 10px; height: 40px;"></span>
+                                    </div>
+
+                                    <div class="col-md-5" mb-1>
+                                        <div
+                                            class="display-4 {% if metrics.technical_score >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                            <!--{{ metrics.technical_score|floatformat:2 }}-->
+                                            {{ metrics.bearish_weight|floatformat:2 }}
+                                        </div>
+                                        <small class="text-muted">Bearish Weight</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recomendaciones de Analistas -->
+                    <div class="col-md-3 mb-4">
+                        <div class="card shadow border-danger h-100">
+
+                            <div class="card-header bg-secondary text-white">
+                                <i class="bi bi-bar-chart-steps"></i> Análisis Técnico
+                            </div>
+
+                            <div class="card-body text-center">
+                                <div
+                                    class="display-4 {% if metrics.analyst_recommendation >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ metrics.analyst_recommendation|floatformat:2 }}
+                                </div>
+                                <small class="text-muted">Promedio de Recomendaciones</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Distribución de Noticias -->
+                    <div class="col-md-3 mb-4">
+                        <div class="card shadow border-warning h-100">
+                            <div class="card-header bg-warning text-dark">
+                                <i class="bi bi-bar-chart-line"></i> Distribución de Noticias
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6 text-center">
+                                        <div class="text-success">{{ metrics.positive_news }}</div>
+                                        <small>Positivas</small>
+                                    </div>
+                                    <div class="col-6 text-center">
+                                        <div class="text-danger">{{ metrics.negative_news }}</div>
+                                        <small>Negativas</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- TradingView Widget BEGIN CHART -->
+        <div class="tradingview-widget-container" style="height:100%;width:100%">
+            <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%"></div>
+            <div class="tradingview-widget-copyright"><a href="https://es.tradingview.com/" rel="noopener nofollow"
+                    target="_blank"><span class="blue-text">Siga los mercados en TradingView</span></a></div>
+            <script type="text/javascript"
+                src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+                    {
+                        "autosize": true,
+                            "symbol": "{{ infoSimbolo }}",
+                                "interval": "D",
+                                    "timezone": "Etc/UTC",
+                                        "theme": "dark",
+                                            "style": "1",
+                                                "locale": "es",
+                                                    "allow_symbol_change": true,
+                                                        "calendar": false,
+                                                            "support_host": "https://www.tradingview.com"
+                    }
+                </script>
+        </div>
+        <!-- TradingView Widget END -->
+
+        <!-- TradingView Widget BEGIN // INFO-->
+        <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow"
+                    target="_blank"><span class="blue-text">Track all markets on TradingView</span></a></div>
+            <script type="text/javascript"
+                src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js" async>
+                    {
+                        "symbol": "{{ infoSimbolo }}",
+                            "width": 550,
+                                "locale": "en",
+                                    "colorTheme": "dark",
+                                        "isTransparent": false
+                    }
+                </script>
+        </div>
+        <!-- TradingView Widget END -->
+
+        <!-- TradingView Widget BEGIN // FUNDAMENTALS -->
+        <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <div class="tradingview-widget-copyright"><a href="https://es.tradingview.com/" rel="noopener nofollow"
+                    target="_blank"><span class="blue-text">Siga los mercados en TradingView</span></a></div>
+            <script type="text/javascript"
+                src="https://s3.tradingview.com/external-embedding/embed-widget-financials.js" async>
+                    {
+                        "isTransparent": false,
+                            "largeChartUrl": "",
+                                "displayMode": "regular",
+                                    "width": 400,
+                                        "height": 550,
+                                            "colorTheme": "dark",
+                                                "symbol": "{{ infoSimbolo }}",
+                                                    "locale": "es"
+                    }
+                </script>
+        </div>
+
+        <!-- TradingView Widget BEGIN // TECHNICAL ANALYSIS-->
+        <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow"
+                    target="_blank"><span class="blue-text">Track all markets on TradingView</span></a></div>
+            <script type="text/javascript"
+                src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                    {
+                        "interval": "1m",
+                            "width": 425,
+                                "isTransparent": false,
+                                    "height": 450,
+                                        "symbol": "{{ infoSimbolo }}",
+                                            "showIntervalTabs": true,
+                                                "displayMode": "single",
+                                                    "locale": "en",
+                                                        "colorTheme": "dark"
+                    }
+                </script>
+        </div>
+        <!-- TradingView Widget END -->
+
+
+        <!-- TradingView Widget END -->
+
+        <div class="tradingview-widget-container">
+            <div id="tradingview_chart"></div>
+            <script type="text/javascript">
+                var symbol = {{ infoSimbolo }}; // Asegura que la variable se escape correctamente
+                new TradingView.widget({
+                    "container_id": "tradingview_chart",
+                    "symbol": symbol,
+                    "width": "100%",
+                    "height": "500",
+                    "theme": "light",
+                    "style": "1",
+                    "locale": "es",
+                    "toolbar_bg": "#f1f3f6",
+                    "hide_top_toolbar": false,
+                    "hide_legend": false,
+                    "enable_publishing": false
+                });
+            </script>
+        </div>
+        <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+
+
+
+    </div>
+
+    <style>
+        /* Estilos opcionales */
+        .chart-container {
+            height: 200px;
+            /* Altura máxima del gráfico */
+        }
+
+        .bar {
+            border: 1px solid #ccc;
+            /* Borde para las barras */
+            border-radius: 4px;
+            /* Bordes redondeados */
+        }
+
+        .period-labels span {
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .alpha-vantage-navbar {
+            display: none !important;
+        }
+    </style>
+    {% endblock %}

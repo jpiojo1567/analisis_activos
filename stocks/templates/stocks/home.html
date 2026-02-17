@@ -1,0 +1,253 @@
+{% extends 'stocks/base.html' %}
+{% load static custom_filters %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Sección de Búsqueda -->
+    <div class="card shadow-lg mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-search me-2"></i>Buscar una acción
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" class="row g-3">
+                {% csrf_token %}
+                <div class="col-md-8">
+                    <input type="text" name="symbol" class="form-control form-control-lg"
+                        placeholder="Ej: AAPL, MSFT, TSLA">
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="checkY" name="check_Y" checked>
+                        <label class="form-check-label small" for="checkY">
+                            Incluir YAHOO
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="checkAV" name="check_AV" checked>
+                        <label class="form-check-label small" for="checkAV">
+                            Incluir ALPHA VANTAGE
+                            <span style="font-size: small;">Las Strong Buy + las mejores Buy</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-lightning-charge"></i> Actualizar Datos
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if error_message %}
+    <div class="alert alert-danger" role="alert">
+        {{ error_message }}
+    </div>
+    {% endif %}
+
+    {% if success_message %}
+    <div class="alert alert-danger" role="alert">
+        {{ success_message }}
+    </div>
+    {% endif %}
+
+
+    <!-- Tarjeta de Acciones Seguidas -->
+    <div class="card shadow">
+        <div class="card-header bg-white-fer d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-list-stars me-2"></i>Acciones en Seguimiento
+            </h5>
+            <span class="badge bg-primary">
+                {{ symbols|length }} acciones
+            </span>
+        </div>
+        <div class="d-flex justify-content-end mb-3">
+                <button type="button" id="btnFiltroOro" class="btn btn-success btn-sm">
+        <i class="bi bi-stars"></i> Ver Solo "Oportunidades de Oro"
+    </button>
+
+            <button type="button" id="btnFiltroDivergencia" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-filter-circle"></i> Ver solo Divergencias
+            </button>
+            <button type="button" id="btnLimpiarFiltro" class="btn btn-outline-secondary btn-sm ms-2"
+                style="display:none;">
+                Mostrar Todo
+            </button>
+        </div>
+
+        {{ metrics }}
+        <!-- Tabla de Acciones ??-->
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="stockTable">
+                <thead class="table-light-theme">
+
+                    <tr>
+                        <th>Símbolo</th> <!-- 1 -->
+                        <th class="text-end">Actual</th> <!-- 2 -->
+                        <th class="text-end">P.Objetivo</th> <!-- 3 -->
+                        <th class="text-end">Potencial</th> <!-- 4 -->
+                        <th class="text-end">IA (FinBERT)</th> <!-- 5 -->
+                        <th class="text-end">Rel.</th> <!-- 6 -->
+                        <th class="text-end">Ind. Sent.</th> <!-- 7 -->
+                        <th class="text-end">Rating</th> <!-- 8 -->
+                        <th class="text-end">Actualización</th> <!-- 9 -->
+                        <th class="text-end">Div.</th>
+                    </tr>
+
+                </thead>
+                <tbody>
+                    {% for symbol in symbols %}
+                    <tr class="{% if sentiment.sentiment_label == 'positive' and data.averageAnalystRating < 2.5 and data.price_change_percentage > 0 %}js-confluencia-row{% endif %}">
+
+                        <td class="fw-bold">
+                            <a href="{% url 'stock_analysis' symbol=symbol %}">{{ symbol }}</a>
+                        </td>
+
+                        {% with data=symbol|get_latest_analyst %}
+                        <td class="text-end">{{ data.current_price|format_currency }}</td>
+                        <td class="text-end">{{ data.analyst_target_price|format_currency }}</td>
+
+                        <!-- Cálculo de Potencial -->
+                        <td class="text-end">
+                            {% if data.analyst_target_price > data.current_price %}
+                            <span class="text-success">+{{ data.price_change_percentage|floatformat:1 }}%</span>
+                            {% else %}
+                            <span class="text-danger">{{ data.price_change_percentage|floatformat:1 }}%</span>
+                            {% endif %}
+                        </td>
+
+
+                            <!-- Columna de IA (le agregamos un check si hay confluencia) -->
+                             {% with sentiment=symbol|get_latest_sentiment %}
+    <td class="text-end">
+        {% if sentiment %}
+            <span class="badge {% if sentiment.sentiment_label == 'positive' %}bg-success{% elif sentiment.sentiment_label == 'negative' %}bg-danger{% else %}bg-secondary{% endif %}">
+                {{ sentiment.sentiment_label|upper }}
+            </span>
+            {% if sentiment.sentiment_label == 'positive' and data.averageAnalystRating < 2.5 and data.price_change_percentage > 0 %}
+                <i class="bi bi-stars text-warning ms-1" title="CONFLUENCIA TOTAL: IA + Analistas + Potencial"></i>
+                <span class="d-none">is-golden</span> <!-- Texto oculto para que el buscador lo encuentre -->
+            {% endif %}
+        {% endif %}
+    </td>
+    {% endwith %}
+                        <!-- Punto 4: Sentimiento de IA + Alerta de Divergencia -->
+                        <!--td class="text-end">
+                            {% with sentiment=symbol|get_latest_sentiment %}
+                            {% if sentiment %}
+                            <span
+                                class="badge {% if sentiment.sentiment_label == 'positive' %}bg-success{% elif sentiment.sentiment_label == 'negative' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                {{ sentiment.sentiment_label|upper }}
+                            </span>
+
+                            <!-- ALERTA DE DIVERGENCIA (Dentro del alcance de data y sentiment) -->
+                          <!--  {% if sentiment.sentiment_label == 'positive' and data.price_change_percentage < -2 %} <i
+                                class="bi bi-exclamation-triangle-fill text-warning" style="cursor:help"
+                                title="Divergencia: IA alcista pero precio con caída del {{ data.price_change_percentage|floatformat:1 }}%">
+                                </i>
+                                {% endif %}
+                                {% else %}
+                                <span class="badge bg-light text-dark">N/D</span>
+                                {% endif %}
+                                {% endwith %}
+                        </td-->
+
+                        <td class="text-end">{{ data.total_relevance|floatformat:2 }}</td>
+                        <td class="text-end">{{ data.overall_sentiment_index|floatformat:2 }}</td>
+                        <td class="text-end">
+                            <span class="badge bg-info text-dark">{{ data.averageAnalystRating }}</span>
+                        </td>
+                        <td class="text-end">{{ data.last_updated|date:"d/m/y H:i" }}</td>
+                        <td class="text-end">
+                            {% if sentiment.sentiment_label == 'positive' and data.price_change_percentage < -2 %} <!--
+                                Agregamos la clase 'js-divergencia-icon' -->
+                                <i class="bi bi-exclamation-triangle-fill text-warning js-divergencia-icon"
+                                    title="Divergencia: IA Alcista / Precio Bajista"></i>
+                                {% endif %}
+                        </td>
+
+                        {% endwith %}
+
+
+                    </tr>
+
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            No hay acciones en seguimiento. ¡Busca una para comenzar!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+
+<script>
+    document.querySelector('form').addEventListener('submit', function () {
+        document.querySelector('.loading-overlay').style.display = 'flex';
+    });
+
+    $('#stockTable').DataTable({
+        "order": [[3, "desc"]], // Ordena por la 4ta columna (Potencial)
+        "pageLength": 35
+    });
+
+
+$(document).ready(function() {
+    if(!table) {
+        var table = $('#stockTable').DataTable();
+    }
+
+    // Filtro personalizado de DataTables
+    $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+        var rowNode = table.row(dataIndex).node();
+        
+        // Si el botón ORO está activo
+        if ($('#btnFiltroOro').hasClass('active')) {
+            return $(rowNode).hasClass('js-confluencia-row');
+        }
+        
+        // Si el botón DIVERGENCIA está activo
+        if ($('#btnFiltroDivergencia').hasClass('active')) {
+            return $(rowNode).find('.js-divergencia-icon').length > 0;
+        }
+
+        return true; // Mostrar todo por defecto
+    });
+
+    // Acción botón ORO
+    $('#btnFiltroOro').on('click', function() {
+        resetButtons();
+        $(this).addClass('active').removeClass('btn-success').addClass('btn-dark');
+        $('#btnLimpiarFiltro').show();
+        table.draw();
+    });
+
+    // Acción botón DIVERGENCIA
+    $('#btnFiltroDivergencia').on('click', function() {
+        resetButtons();
+        $(this).addClass('active').removeClass('btn-outline-warning').addClass('btn-warning');
+        $('#btnLimpiarFiltro').show();
+        table.draw();
+    });
+
+    $('#btnLimpiarFiltro').on('click', function() {
+        resetButtons();
+        $(this).hide();
+        table.draw();
+    });
+
+    function resetButtons() {
+        $('#btnFiltroOro').removeClass('active').removeClass('btn-dark').addClass('btn-success');
+        $('#btnFiltroDivergencia').removeClass('active').removeClass('btn-warning').addClass('btn-outline-warning');
+    }
+});
+
+</script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'stocks/base.html' %}
+{% load static custom_filters %}
+{% load static math_filters %}
+
+{% block content %}
+
+<div class="sentiment-analysis">
+    <h4>Análisis de Sentimiento {{ symbol }}</h4>
+    <div class="row">
+        <div class="col-md-4">
+            <a href="?sentiment=bullish" class="card-link">
+                <div class="card bg-success text-white {% if current_filter == 'bullish' %}active-card{% endif %}">
+                    <div class="card-body">
+                        <h5>Bullish</h5>
+                        <p>{{ bullish_count|default:0|add:super_bullish_count|default:0 }} noticias</p>
+                        <span style="font-size: small;">{{ bullish_count }} - {{ super_bullish_count }}</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="?sentiment=bearish" class="card-link">
+                <div class="card bg-danger text-white {% if current_filter == 'bearish' %}active-card{% endif %}">
+                    <div class="card-body">
+                        <h5>Bearish</h5>
+                        <p>{{ bearish_count|default:0|add:super_bearish_count|default:0 }} noticias</p>
+                        <span style="font-size: small;">{{ bearish_count }} - {{ super_bearish_count }}</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+    {{ avg_sentiment_score }}
+    {{ total_relevance_score }}
+
+    {% if current_filter %}
+    <div class="mt-3">
+        <a href="?" class="btn btn-secondary">
+            Limpiar filtros
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Resto de la tabla... -->
+    <table class="table mt-4" id="detalleTable">
+        <thead class="table-light-theme">
+            <tr>
+                <th>Fuente</th>
+                <th>Título</th>
+                <th>Sentimiento</th>
+                <th>Score</th>
+                <th>Relevancia</th>
+                <th>F.Publicación</th>
+                <th>Combinación</th>
+                <th>Enlace</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for sentiment in sentiments %}
+            {% if current_filter|upper in sentiment.sentiment_label|upper or not current_filter %}
+
+            <tr>
+                <td>{{ sentiment.source }}</td>
+                <td>{{ sentiment.news_title|truncatechars:50 }}</td>
+                <td>
+                    <span class="badge 
+                    {% if 'Bullish' in sentiment.sentiment_label  %}badge-custom-bullish
+                    {% elif sentiment.sentiment_label == 'Neutral' %}badge-custom-neutral
+                    {% else %}badge-custom-bearish{% endif %}">
+                    {{ sentiment.sentiment_label }}
+                    </span>                
+                </td>
+                <td>{{ sentiment.sentiment_score|floatformat:2 }}</td>
+                <td>{{ sentiment.relevance_score|floatformat:2 }}</td>
+                <td>{{ sentiment.time_published|date:"d/m/Y H:i" }}</td>
+                <td>
+                    <p>{{ sentiment.relevance_score|default:0|multiply:sentiment.sentiment_score|default:0|floatformat:2 }}</p>
+                </td>
+                <td>
+                    <a href="{{ sentiment.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-link-45deg"></i>
+                    </a></td>
+
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+</div>
+
+<style>
+    .card-link {
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .active-card {
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+        transform: scale(1.02);
+        transition: all 0.3s ease;
+    }
+    /* En tu archivo CSS */
+.badge-custom-neutral {
+    background-color: #6c757d;  /* Gris de Bootstrap */
+    color: white;
+}
+.badge-custom-bullish {
+    background-color: #28a745;  /* Verde de Bootstrap */
+}
+.badge-custom-bearish {
+    background-color: #dc3545;  /* Rojo de Bootstrap */
+}
+</style>
+{% endblock %}

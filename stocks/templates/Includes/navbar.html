@@ -1,0 +1,224 @@
+<!-- templates/stocks/includes/navbar.html -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+        <!-- Logo/Marca -->
+        <a class="navbar-brand" href="{% url 'home' %}">
+            <i class="bi bi-graph-up me-2"></i>FinTrack
+        </a>
+
+        <!-- Botón Hamburguesa para móviles -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+            aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Elementos de Navegación -->
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+                        href="{% url 'home' %}">
+                        <i class="bi bi-house-door me-1"></i>Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'stock_analysis' %}active{% endif %}"
+                        href="{% url 'stock_analysis' 'AAPL' %}">
+                        <i class="bi bi-bar-chart-line me-1"></i>Análisis
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'stock_detail' %}active{% endif %}"
+                        href="{% url 'stock_detail' 'AAPL' %}">
+                        <i class="bi bi-file-earmark-text me-1"></i>Detalles
+                    </a>
+                </li>
+                <!-- Nuevo elemento: Botón para subir archivos -->
+                <li class="nav-item d-flex align-items-center">
+
+                    <form id="upload-form" class="d-flex align-items-center" action="{% url 'upload_file' %}"
+                        method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <!-- Campo oculto para almacenar la URL actual -->
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <!-- Contenedor para el botón y el nombre del archivo -->
+                        <div class="d-flex align-items-center border rounded p-2 bg-light text-dark">
+                            <label for="file-upload" class="btn btn-outline-primary me-2">
+                                <i class="bi bi-upload me-1"></i>Seleccionar Archivo
+                            </label>
+                            <input id="file-upload" type="file" name="file" style="display: none;" required>
+                            <!-- Mostrar el nombre del archivo seleccionado -->
+                            <span id="file-name" class="me-2 text-muted">Ningún archivo seleccionado</span>
+                            <button type="submit" class="btn btn-primary">Subir</button>
+                        </div>
+                    </form>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'uploaded_files' %}">
+                        <i class="bi bi-list-ul me-1"></i>Archivos Subidos
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Elementos Derecha -->
+            <div class="d-flex align-items-center">
+                <!-- Selector de Tema (Opcional) -->
+                <div class="form-check form-switch me-3">
+                    <input class="form-check-input theme-toggle" type="checkbox" id="themeSwitch"
+                        data-bs-theme-value="dark">
+                    <label class="form-check-label text-white" for="themeSwitch">
+                        <i class="bi bi-moon-stars"></i>
+                    </label>
+                </div>
+
+                <!-- Perfil/Usuario -->
+                <div class="dropdown">
+                    <a class="btn btn-outline-light dropdown-toggle" href="#" role="button" id="userMenu"
+                        data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">
+                                <i class="bi bi-gear me-2"></i>Configuración
+                            </a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item text-danger" href="#">
+                                <i class="bi bi-box-arrow-right me-2"></i>Salir
+                            </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container alpha-vantage-navbar">
+    <div class="d-flex">
+    <span style="font-size: smaller;">
+        sentiment_score_definition: 
+        x <= -0.35: Bearish //
+        -0.35 < x <= -0.15: Somewhat-Bearish //
+        -0.15 < x < 0.15: Neutral //
+        0.15 <= x < 0.35: Somewhat_Bullish //
+        x >= 0.35: Bullish
+    </span>
+</div>
+<div>
+    <span style="font-size: smaller;">
+        relevance_score_definition: 0 < x <= 1, with a higher score indicating higher relevance
+        </span>
+    </div>
+</div>
+
+<style>
+    .navbar {
+        padding: 0.8rem 1rem;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-link {
+        transition: all 0.3s ease;
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem !important;
+    }
+
+    .nav-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-link.active {
+        background: rgba(255, 255, 255, 0.2);
+        font-weight: 500;
+    }
+
+    .theme-toggle {
+        cursor: pointer;
+        transform: scale(1.3);
+    }
+
+    /* Estilo para el contenedor del botón y el nombre del archivo */
+    .border {
+        border-color: rgba(255, 255, 255, 0.2) !important;
+    }
+
+    #file-name {
+        font-size: 0.9rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 150px;
+    }
+</style>
+
+<script>
+    // Script para cambio de tema
+    document.getElementById('themeSwitch').addEventListener('change', function () {
+        if (this.checked) {
+            document.documentElement.setAttribute('data-bs-theme', 'dark');
+        } else {
+            document.documentElement.setAttribute('data-bs-theme', 'light');
+        }
+    });
+
+    // Script para mostrar el nombre del archivo seleccionado
+    document.getElementById('file-upload').addEventListener('change', function () {
+        const fileName = this.files[0] ? this.files[0].name : 'Ningún archivo seleccionado';
+        document.getElementById('file-name').textContent = fileName;
+    });
+
+    // Script para almacenar el nombre del archivo y la fecha en localStorage
+    document.getElementById('upload-form').addEventListener('submit', function (event) {
+        document.querySelector('.loading-overlay').style.display = 'flex';
+
+        const fileInput = document.getElementById('file-upload');
+        if (fileInput.files.length > 0) {
+            const fileName = fileInput.files[0].name;
+            const uploadDate = new Date().toLocaleString(); // Fecha y hora actual
+
+            // Obtener la lista de archivos previamente almacenados
+            let uploadedFiles = JSON.parse(localStorage.getItem('uploadedFiles')) || [];
+
+            // Agregar el nuevo archivo a la lista
+            uploadedFiles.push({ name: fileName, date: uploadDate });
+
+            // Guardar la lista actualizada en localStorage
+            localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+        }
+    });
+</script>
+
+<!-- En tu navbar.html -->
+<script>
+    // Tema Oscuro Persistente
+    (function () {
+        const getStoredTheme = () => localStorage.getItem('theme');
+        const setStoredTheme = theme => localStorage.setItem('theme', theme);
+
+        const getPreferredTheme = () => {
+            const storedTheme = getStoredTheme();
+            if (storedTheme) return storedTheme;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        };
+
+        const setTheme = theme => {
+            document.documentElement.setAttribute('data-bs-theme', theme);
+            document.getElementById('themeSwitch').checked = (theme === 'dark');
+        };
+
+        // Aplicar al cargar
+        setTheme(getPreferredTheme());
+
+        // Escuchar cambios del switch
+        document.getElementById('themeSwitch').addEventListener('change', function () {
+            const theme = this.checked ? 'dark' : 'light';
+            setStoredTheme(theme);
+            setTheme(theme);
+        });
+
+        // Opcional: Escuchar cambios del sistema
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            if (!getStoredTheme()) setTheme(e.matches ? 'dark' : 'light');
+        });
+    })();
+</script>

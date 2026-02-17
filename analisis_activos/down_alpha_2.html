@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descarga Datos de Mercado</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 20px;
+            background-color: #f0f2f5;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin: 20px;
+        }
+
+        button:hover {
+            background-color: #1976D2;
+        }
+
+        #mensaje {
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .cargando {
+            color: #2196F3;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #f44336;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <button onclick="descargarDatos()">Descargar Datos</button>
+    <div id="mensaje"></div>
+
+    <script>
+        // Configuración - MODIFICAR ESTOS VALORES
+        const tickers = 'F';
+        const apikey = 'B60RAU4ZZ1BB9KSK';
+
+        async function descargarDatos() {
+            const mensaje = document.getElementById('mensaje');
+            try {
+                mensaje.innerHTML = '<div class="cargando">Descargando datos...'+ticker+'</div>';
+                
+                // Construir URL
+                const url = `https://www.alphavantage.co/query?function=NEWS_SENTIMENT&tickers=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(apikey)}`;
+                
+                // Hacer la solicitud
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP: ${response.status}`);
+                }
+                
+                // Procesar respuesta
+                const datos = await response.text();
+                
+                // Crear archivo descargable
+                const blob = new Blob([datos], { type: 'text/plain' });
+                const urlDescarga = URL.createObjectURL(blob);
+                const enlace = document.createElement('a');
+                enlace.href = urlDescarga;
+                enlace.download = `alpha_vantage_${ticker}_${new Date().toISOString().slice(0,10)}.json`;
+                
+                // Trigger descarga
+                document.body.appendChild(enlace);
+                enlace.click();
+                
+                // Limpiar
+                URL.revokeObjectURL(urlDescarga);
+                document.body.removeChild(enlace);
+                mensaje.innerHTML = '<div style="color: #4CAF50;">¡Descarga completada!</div>';
+
+            } catch (error) {
+                console.error('Error:', error);
+                mensaje.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+{% extends 'stocks/base.html' %}
+{% load static math_filters sentiment_filters %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col text-center">
+            <h1 class="display-4">Análisis Detallado del Activo: {{ symbol }}</h1>
+            <p class="lead">Datos obtenidos de Yahoo Finance y Alpha Vantage</p>
+        </div>
+    </div>
+
+
+    <!-- TradingView Widget BEGIN // INFO-->
+    <div class="tradingview-widget-container">
+        <div class="tradingview-widget-container__widget"></div>
+        <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow"
+                target="_blank"><span class="blue-text">Track all markets on TradingView</span></a></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js"
+            async>
+                {
+                    "symbol": "{{ infoSimbolo }}",
+                    "width": 450,
+                    "locale": "en",
+                    "colorTheme": "dark",
+                    "isTransparent": false
+                }
+            </script>
+    </div>
+    <!-- TradingView Widget END -->
+
+
+    <div class="row">
+        <div class="col-md-12" style="height: 600px;">
+            <!-- TradingView Widget BEGIN CHART -->
+            <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%">
+                <!--div class="tradingview-widget-copyright"><a href="https://es.tradingview.com/" rel="noopener nofollow" target="_blank"><span class="blue-text">Siga los mercados en TradingView</span></a></div-->
+                <script type="text/javascript"
+                    src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+                        {
+                            "autosize": true,
+                            "symbol": "{{ infoSimbolo }}",
+                            "interval": "D",
+                            "timezone": "Etc/UTC",
+                            "theme": "dark",
+                            "style": "1",
+                            "locale": "es",
+                            "allow_symbol_change": false,
+                            "calendar": false,
+                            "studies": [
+                                "STD;EMA",
+                                "STD;RSI"
+                            ],
+                            "support_host": "https://www.tradingview.com"
+                        }
+                    </script>
+            </div>
+            <!-- TradingView Widget END -->
+        </div>
+
+
+        <!-- Análisis de Precio -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card shadow border-primary h-100">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-cash"></i> Análisis de Precio
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <span>Precio Actual (USD):</span>
+                            <span>{{ analyst_data.current_price|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Precio Objetivo (USD):</span>
+                            <span>{{ analyst_data.analyst_target_price|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Aumento Necesario (%):</span>
+                            <span>{{ variacion_a_target|floatformat:2 }}%</span>
+                        </div>
+                        <!-- Flecha Indicadora -->
+                        <div class="text-center mt-3">
+                            {% if analyst_data.current_price > analyst_data.previous_close %}
+                            <i class="bi bi-arrow-up text-success"></i> Subió
+                            {% elif analyst_data.current_price < analyst_data.previous_close %} 
+                            <i class="bi bi-arrow-down text-danger"></i> Bajó
+                                {% else %}
+                                <i class="bi bi-arrow-right text-primary"></i> Sin Cambio
+                                {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estimaciones -->
+            <div class="col-md-6">
+                <div class="card shadow border-secondary h-100">
+                    <div class="card-header bg-secondary text-white">
+                        <i class="bi bi-bar-chart-fill"></i> Estimaciones Yahoo
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <span>Promedio de Recomendaciones:</span>
+                            <span>{{ analyst_data.recommendationMean|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Cantidad de Estimaciones:</span>
+                            <span>{{ analyst_data.numberOfAnalystOpinions|floatformat:0 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Rating Promedio:</span>
+                        <span class="badge bg-info text-dark">{{ analyst_data.averageAnalystRating }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Recomendación:</span>
+                            <span>
+                                {{ analyst_data.recommendationKey }}
+                                {% with prom_sentiment=analyst_data.recommendationMean|calc_prom_sentiment %}
+                                {% if analyst_data.recommendationMedian < prom_sentiment %}(Fuerte) {% else %}(Débil) {%endif %} 
+                                {% endwith %} 
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recomendaciones por Período -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card shadow border-info h-100">
+                    <div class="card-header bg-info text-white">
+                        <i class="bi bi-calendar-week"></i> Recomendaciones por Período
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container" style="display: flex; gap: 40px;">
+                            {% with font_size="0.70rem" %}
+                            {% for period in data_periodos %}
+                            <!--div style="display: flex; align-items: flex-end; gap: 10px;"-->
+                            <!--div style="display: flex; justify-content: space-between; align-items: flex-end; width: 100%;"-->
+                            <div
+                                style="display: flex; justify-content: space-evenly; align-items: flex-end; width: 100%;">
+                                <!-- Barra -->
+                                <div class="bar ml-5"
+                                    style="display: flex; flex-direction: column-reverse; width: 30px; height: 380px; border: 1px solid #ccc; border-radius: 4px; position: relative;">
+                                    <div class="segment strong-buy"
+                                        style="height: {{ period.strongBuy_pct }}%; background-color: rgba(0, 128, 0, 0.6); display: flex; justify-content: center; align-items: center;">
+                                        <span style="font-size: {{ font_size }}; color: white;">{{ period.strongBuy }}</span>
+                                    </div>
+                                    <div class="segment buy"
+                                        style="height: {{ period.buy_pct }}%; background-color: rgba(144, 238, 144, 0.6); display: flex; justify-content: center; align-items: center;">
+                                        <span style="font-size: {{ font_size }}; color: black;">{{ period.buy }}</span>
+                                    </div>
+                                    <div class="segment hold"
+                                        style="height: {{ period.hold_pct }}%; background-color: rgba(255, 255, 0, 0.6); display: flex; justify-content: center; align-items: center;">
+                                        <span style="font-size: {{ font_size }}; color: black;">{{ period.hold }}</span>
+                                    </div>
+                                    <div class="segment sell"
+                                        style="height: {{ period.sell_pct }}%; background-color: rgba(255, 99, 71, 0.6); display: flex; justify-content: center; align-items: center;">
+                                        <span style="font-size: {{ font_size }}; color: white;">{{ period.sell }}</span>
+                                    </div>
+                                    <div class="segment strong-sell"
+                                        style="height: {{ period.strongSell_pct }}%; background-color: rgba(255, 0, 0, 0.6); display: flex; justify-content: center; align-items: center;">
+                                        <span style="font-size: {{ font_size }}; color: white;">{{ period.strongSell }}</span>
+                                    </div>
+                                </div>
+                                <!-- Etiquetas al lado -->
+                                <div
+                                    style="display: flex; flex-direction: column; justify-content: space-between; height: 380px;">
+                                    <div style="display: flex; flex-direction: column;">
+                                        <span>{{ period.period }}</span>
+                                        <span>Sell</span>
+                                    </div>
+                                    <span>Buy</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6" style="text-align: center;">
+                <!-- TradingView Widget BEGIN // TECHNICAL ANALYSIS-->
+                <div class="tradingview-widget-container">
+                    <div class="tradingview-widget-container__widget"></div>
+                    <!--div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow"
+                        target="_blank"><span class="blue-text">Track all markets on TradingView</span></a></div-->
+                    <script type="text/javascript"
+                        src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                            {
+                                "interval": "1D",
+                                "width": 425,
+                                "isTransparent": false,
+                                "height": 450,
+                                "symbol": "{{ infoSimbolo }}",
+                                "showIntervalTabs": true,
+                                "displayMode": "single",
+                                "locale": "en",
+                                "colorTheme": "dark"
+                            }
+                        </script>
+                </div>
+                <!-- TradingView Widget END -->
+
+            </div>
+        </div>
+
+
+
+
+
+
+        <!-- Calidad de Datos -->
+        <div class="row mb-5">
+            <div class="col-md-6">
+                <div class="card shadow border-warning h-100">
+                    <div class="card-header bg-warning text-white">
+                        <i class="bi bi-check-circle-fill"></i> Calidad de Datos
+                    </div>
+                    <div class="card-body">
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-success"
+                                style="width: {{ metrics.bullish_relevance|porcentaje:metrics.total_relevance|floatformat:2 }}%;">
+                                Bullish ({{ metrics.bullish_relevance|floatformat:2 }})
+                            </div>
+                        </div>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-warning"
+                                style="width: {{ metrics.neutral_relevance|porcentaje:metrics.total_relevance|floatformat:2 }}%;">
+                                Neutral ({{ metrics.neutral_relevance|floatformat:2 }})
+                            </div>
+                        </div>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-danger"
+                                style="width: {{ metrics.bearish_relevance|porcentaje:metrics.total_relevance|floatformat:2 }}%;">
+                                Bearish ({{ metrics.bearish_relevance|floatformat:2 }})
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Distribución de Noticias -->
+            <div class="col-md-6">
+                <div class="card shadow border-dark h-100">
+                    <div class="card-header bg-dark text-white">
+                        <i class="bi bi-newspaper"></i> Distribución de Noticias
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <span>Noticias Positivas:</span>
+                            <span>{{ metrics.positive_news }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Noticias Negativas:</span>
+                            <span>{{ metrics.negative_news }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- TABLA DE NOTICIAS -->
+    <div class="container alpha-vantage-navbar mb-1">
+    <div class="d-flex">
+        <span style="font-size: smaller;">
+            sentiment_score_definition: 
+            x <= -0.35: Bearish //
+            -0.35 < x <= -0.15: Somewhat-Bearish //
+            -0.15 < x < 0.15: Neutral //
+            0.15 <= x < 0.35: Somewhat_Bullish //
+            x >= 0.35: Bullish
+        </span>
+    </div>
+    <div>
+        <span style="font-size: smaller;">
+            relevance_score_definition: 0 < x <= 1, with a higher score indicating higher relevance
+            </span>
+        </div>
+    </div>
+
+    <!--div class="card shadow-sm me-0">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center"-->
+    <div class="card shadow border-dark h-100">
+        <div class="card-header bg-dark text-white">
+            <h6 class="mb-0"><i class="bi bi-newspaper me-2"></i>Sentiment</h6>
+            <!--span class="badge bg-dark">Consenso: ai_verdict </span-->
+            <span class="badge {% if ai_verdict == 'BULLISH' %}bg-success text-white{% elif ai_verdict == 'BEARISH' %}bg-danger text-white{% else %}bg-secondary{% endif %} shadow-sm">
+                {{ ai_verdict|default:"NEUTRAL" }}
+            </span>
+        </div>
+
+<div class="table-responsive" style="max-height: 600px; scrollbar-width: thin;">
+    <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light sticky-top" style="z-index: 1020;">
+            <tr class="text-muted small text-uppercase border-bottom border-secondary" style="font-size: 0.75rem;">
+                <th class="ps-4" style="width: 60%">Noticia / Fuente</th>
+                <th class="text-center">IA (Veredicto)</th>
+                <th class="text-center">Relevancia</th>
+                <th class="text-end pe-4">Fecha</th>
+            </tr>
+        </thead>
+        <tbody>
+{% for noticia in news_items %}
+    <tr class="border-bottom border-secondary {% if noticia.relevance_score|mul:100 >= 80 %}border-start border-4 border-info{% endif %}" 
+        style="background-color: transparent;">
+        
+        <td class="ps-4 py-3">
+            <div class="d-flex flex-column">
+                <a href="{{ noticia.url }}" target="_blank" class="text-decoration-none text-light fw-medium mb-1 hover-link">
+                    {{ noticia.news_title }}
+                </a>
+                <span class="text-info opacity-75" style="font-size: 0.7rem;">
+                    <i class="bi bi-broadcast me-1"></i>{{ noticia.source|upper }}
+                </span>
+            </div>
+        </td>
+
+        <td class="text-center">
+            {% with label=noticia.sentiment_label|lower %}
+                <span class="badge {% if label == 'positive' or 'bullish' in label %}bg-success{% elif label == 'negative' or 'bearish' in label %}bg-danger{% else %}bg-secondary{% endif %}"
+                      style="min-width: 85px; padding: 0.5em;">
+                    {{ noticia.sentiment_label|upper }}
+                    <small class="d-block mt-1 pt-1 border-top" style="font-size: 0.8em; opacity: 0.8;">
+                        {{ noticia.sentiment_score|mul:100|floatformat:0 }}% conf.
+                    </small>
+                </span>
+            {% endwith %}
+        </td>
+
+        <td class="text-center p-0" 
+            style="background-color: rgba(13, 202, 240, {{ noticia.relevance_score|floatformat:2 }}); 
+                   transition: background 0.3s ease; width: 80px; vertical-align: middle;">
+            <span class="fw-bold" 
+                style="font-size: 0.85rem; 
+                        color: {% if noticia.relevance_score > 0.45 %}#000{% else %}#0dcaf0{% endif %};
+                        text-shadow: {% if noticia.relevance_score < 0.45 %}0 0 5px rgba(13, 202, 240, 0.4){% else %}none{% endif %};">
+                {{ noticia.relevance_score|mul:100|floatformat:0 }}%
+            </span>
+        </td>
+
+        <td class="text-end pe-4 text-muted" style="font-size: 0.8rem;">
+            {{ noticia.time_published|date:"d/m/y" }}
+        </td>
+    </tr>
+{% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+
+        <div class="table-responsive" style="max-height: 500px; scrollbar-width: thin;">
+            <!--table class="table table-dark table-hover align-middle mb-0">
+                <thead class="sticky-top"-->
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light sticky-top">
+                    <tr class="text-muted small text-uppercase border-bottom border-secondary" style="font-size: 0.75rem;">
+                        <th class="ps-4" style="width: 65%">Noticia / Fuente</th>
+                        <th class="text-center">IA (Veredicto)</th> <!-- 3) Achicado -->
+                        <th class="text-center">Relevancia</th>
+                        <th class="text-end pe-4">Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for noticia in news_items %}
+                    <tr class="border-bottom border-secondary" style="background-color: transparent;">
+                        <td class="ps-4 py-3">
+                            <div class="d-flex flex-column">
+                                <a href="{{ noticia.url }}" target="_blank" class="text-decoration-none text-light fw-medium mb-1 hover-link">
+                                    {{ noticia.news_title }}
+                                </a>
+                                <span class="text-info opacity-75" style="font-size: 0.7rem;">
+                                    <i class="bi bi-broadcast me-1"></i>{{ noticia.source|upper }}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <!-- 4) Mapeo a Bullish/Bearish/Neutral -->
+                            {% with label=noticia.sentiment_label|lower %}
+                                <span class="badge {% if label == 'positive' or 'bullish' in label %}
+                                        bg-success
+                                    {% elif label == 'negative' or 'bearish' in label %}
+                                        bg-danger
+                                    {% else %}
+                                        bg-secondary
+                                    {% endif %}"
+                                        style="min-width: 80px;">
+                                    {{ noticia.sentiment_label|upper }}
+                                    <small class="d-block" style="font-size: 0.8em; opacity: 0.8;">
+                                        {{ noticia.sentiment_score|mul:100|floatformat:2 }}% conf.
+                                    </small>
+                                </span>
+                            {% endwith %}
+                        </td>
+                        {% with score=noticia.relevance_score|mul:100|floatformat:0 %}
+                        <td class="text-center" 
+                            style="background-color: rgba(13, 202, 240, {{ noticia.relevance_score|floatformat:2 }}); 
+                                transition: background 0.3s ease;">
+                            {{ score }}
+                            {{ news_items.relevance_score }}
+                            <span class="fw-bold" 
+                                style="font-size: 0.8rem; 
+                                        color: {% if noticia.relevance_score > 0.45 %}#000{% else %}#0dcaf0{% endif %};
+                                        text-shadow: {% if noticia.relevance_score < 0.45 %}0 0 8px rgba(13, 202, 240, 0.4){% else %}none{% endif %};">
+                                {{ score }}%
+                            </span>
+                        </td>
+                        {% endwith %}
+
+
+                        <td class="text-end pe-4 text-muted" style="font-size: 0.8rem;">
+                            {{ noticia.time_published|date:"d/m/y" }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+        <div class="row mt-4" style="height: 800px;">
+            <div class="col-md-12">
+                <!-- TradingView Widget BEGIN -->
+                <div class="tradingview-widget-container">
+                    <div class="tradingview-widget-container__widget"></div>
+                    <div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/"
+                            rel="noopener nofollow" target="_blank"><span class="blue-text">Track all markets on
+                                TradingView</span></a></div>
+                    <script type="text/javascript"
+                        src="https://s3.tradingview.com/external-embedding/embed-widget-financials.js" async>
+                            {
+                                "isTransparent": false,
+                                "largeChartUrl": "",
+                                "displayMode": "adaptive",
+                                "width": "100%",
+                                "height": "100%",
+                                "colorTheme": "dark",
+                                "symbol": "{{ infoSimbolo }}",
+                                "locale": "es"
+                            }
+                        </script>
+                </div>
+                <!-- TradingView Widget END -->
+            </div>
+        </div>
+
+
+
+        {% endblock %}
+
+<style>
+    /* Estilos Dark Profesionales */
+    .sentiment-pill {
+        display: inline-flex;
+        flex-direction: column;
+        padding: 4px 8px;
+        border-radius: 6px;
+        min-width: 75px; /* 3) Botón más chico */
+        line-height: 1.1;
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    .pill-label { font-weight: 800; font-size: 0.65rem; letter-spacing: 0.5px; }
+    .pill-score { font-size: 0.6rem; opacity: 0.7; }
+    
+    .bullish { background: rgba(0, 255, 136, 0.1); color: #00ff88; border-color: rgba(0, 255, 136, 0.3); }
+    .bearish { background: rgba(255, 68, 68, 0.1); color: #ff4444; border-color: rgba(255, 68, 68, 0.3); }
+    .neutral { background: rgba(255, 255, 255, 0.05); color: #aaa; }
+
+    .hover-link:hover { color: #0dcaf0 !important; text-decoration: underline !important; }
+    .table-hover tbody tr:hover { background-color: rgba(255, 255, 255, 0.03) !important; }
+
+    .bearish[style*="9"] { 
+        box-shadow: 0 0 10px rgba(255, 68, 68, 0.2);
+        border: 1px solid #ff4444;
+    }
+
+</style>

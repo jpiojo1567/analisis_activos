@@ -1,0 +1,111 @@
+{
+    // See https://go.microsoft.com/fwlink/?LinkId=733558
+    // for the documentation about the tasks.json format
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Analisis - Act.VEnvironment+RunServer",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/C",
+                "call ${workspaceFolder}\\myenv\\Scripts\\activate && py ${workspaceFolder}\\manage.py runserver 0.0.0.0:8001"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Migrar desde 0",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/C",
+                "call ${workspaceFolder}\\myenv\\Scripts\\activate && py manage.py drop_views && py ${workspaceFolder}\\manage.py makemigrations stocks --verbosity 3 --force && py manage.py migrate && py manage.py create_views"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Migrar",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/C",
+                "call ${workspaceFolder}\\myenv\\Scripts\\activate && py manage.py drop_views && py manage.py migrate && py manage.py create_views"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Limpiar Migraciones",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/C",
+                "call ${workspaceFolder}\\myenv\\Scripts\\activate && python manage.py migrate --fake stocks zero"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+                {
+            "label": "Iniciar",
+            "type": "shell",
+            "command": "cmd",
+            "args": [
+                "/C",
+                "call ${workspaceFolder}\\myenv\\Scripts\\activate && py manage.py runserver 0.0.0.0:8001"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+
+
+
+
+    ]
+}

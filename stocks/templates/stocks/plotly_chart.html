@@ -1,0 +1,15 @@
+{% extends 'stocks/base.html' %}
+
+{% block title %}
+    <title>Plotly Chart</title>
+{% endblock %}
+
+{% block header %}
+    <h1>Plotly Chart</h1>
+{% endblock %}
+
+{% block content %}
+    <div style="width: 80%; margin: auto;">
+        {{ chart_html|safe }}
+    </div>
+{% endblock %}

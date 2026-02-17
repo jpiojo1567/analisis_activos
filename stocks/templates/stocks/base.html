@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    {% include 'includes/head.html' %}
+</head>
+
+<body>
+    {% include 'includes/navbar.html' %}
+
+    <main class="container mt-4">
+        <!-- Mensajes del Sistema -->
+        {% if messages %}
+        <div class="mt-4">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include 'includes/footer.html' %}
+    {% block scripts %}
+    <script>
+        //Script para inicializar DataTables
+
+        $(document).ready(function () {
+            /*
+            $('#stockTable tbody tr').each(function () {
+                var ratingCell = $(this).find('td:eq(6)').text().trim(); // Obtener el valor de la columna 6
+                if (ratingCell === "N/A" || ratingCell === "") {
+                    $(this).remove(); // Eliminar la fila si el valor es "N/A"
+                }
+            });
+            */
+
+
+            
+                var tableST = $('#stockTable').DataTable({
+                    "language": {
+                        "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" // Traducción al español
+                    },
+                    "order": [[0, "asc"]], // Ordenar inicialmente por la primera columna (Símbolo)
+                    "paging": true,       // Habilitar paginación
+                    "searching": true,    // Habilitar búsqueda
+                    "info": true,         // Mostrar información de la tabla
+                    "lengthMenu": [10, 25, 50, 100], // Opciones de cantidad de filas por página
+                    "columnDefs": [
+                        {
+                            "targets": 6, // Índice de la columna problemática (por ejemplo, AVG AnalystRating)
+                            "type": "custom-sort", // Tipo de ordenación personalizado
+                            "render": function (data, type, row, meta) {
+                                if (type === "sort") {
+                                    // Reemplazar valores vacíos o "N/A" con un valor alto o bajo
+                                    if (data.trim() === "" || data.trim() === "N/A") {
+                                        return null; // Valor alto para orden ascendente
+                                    }
+                                }
+                                // Para visualización, deja los datos como están
+                                return data;
+                            }
+                        },
+                        { "orderable": false, "targets": 7 } // Deshabilitar ordenación en la última columna (Acciones)
+                    ]
+                });
+
+            $('#detalleTable').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" // Traducción al español
+                },
+                "order": [[0, "asc"]], // Ordenar inicialmente por la primera columna (Símbolo)
+                "paging": true,       // Habilitar paginación
+                "searching": true,    // Habilitar búsqueda
+                "info": true,         // Mostrar información de la tabla
+                "lengthMenu": [10, 25, 50, 100], // Opciones de cantidad de filas por página
+            });
+
+        });
+    </script>
+    {% endblock %}
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
+
+
+</body>
+
+</html>

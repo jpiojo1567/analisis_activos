@@ -1,0 +1,40 @@
+{% extends 'stocks/base.html' %}
+
+{% block content %}
+    <div class="container mt-5">
+        <h1>Archivos Subidos</h1>
+        <table class="table table-striped">
+            <thead class="table-light-theme">
+                <tr>
+                    <th>Nombre del Archivo</th>
+                    <th>Fecha de Subida</th>
+                </tr>
+            </thead>
+            <tbody id="uploaded-files-list">
+                <!-- Los datos se cargarán aquí dinámicamente -->
+            </tbody>
+        </table>
+    </div>
+
+
+    <script>
+        // Cargar los archivos subidos desde localStorage
+        document.addEventListener('DOMContentLoaded', function () {
+            const uploadedFiles = JSON.parse(localStorage.getItem('uploadedFiles')) || [];
+            const fileList = document.getElementById('uploaded-files-list');
+
+            // Limpiar la tabla
+            fileList.innerHTML = '';
+
+            // Agregar cada archivo a la tabla
+            uploadedFiles.forEach(file => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${file.name}</td>
+                    <td>${file.date}</td>
+                `;
+                fileList.appendChild(row);
+            });
+        });
+    </script>
+{% endblock %}
